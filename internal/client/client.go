@@ -66,7 +66,7 @@ func (c *Client) doRequest(method, path string, body interface{}) ([]byte, error
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		body := string(respBody)
 		if resp.StatusCode == 403 && strings.Contains(body, "Missing Scopes") {
-			return nil, fmt.Errorf("missing scopes: your token doesn't have permission for this operation.\nOAuth tokens have limited scopes. Use an API key for full access:\n  homeyctl auth api-key <key>\nCreate one at: my.homey.app → Settings → API Keys")
+			return nil, fmt.Errorf("missing scopes: %s %s needs permissions the current Homey key does not have; use a key with only the required permissions", method, path)
 		}
 		return nil, fmt.Errorf("request failed with status %d: %s", resp.StatusCode, body)
 	}

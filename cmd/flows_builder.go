@@ -26,6 +26,9 @@ func verifyFlowWrite(id string, expected map[string]any, advanced bool) error {
 	if err := json.Unmarshal(actual.Raw, &document); err != nil {
 		return err
 	}
+	if broken, _ := document["broken"].(bool); broken {
+		return fmt.Errorf("Homey reports the saved flow as broken")
+	}
 	for _, field := range []string{"name", "folder", "enabled"} {
 		if value, exists := expected[field]; exists && !reflect.DeepEqual(value, document[field]) {
 			return fmt.Errorf("field %q differs from requested value", field)
@@ -38,7 +41,7 @@ func verifyFlowWrite(id string, expected map[string]any, advanced bool) error {
 			return fmt.Errorf("card count differs: expected %d, got %d", len(expectedCards), len(actualCards))
 		}
 		for id, card := range expectedCards {
-			if !containsJSON(actualCards[id], card) {
+			if !matchesAdvancedCard(actualCards[id], card) {
 				return fmt.Errorf("card %q differs from requested structure", id)
 			}
 		}
@@ -50,6 +53,34 @@ func verifyFlowWrite(id string, expected map[string]any, advanced bool) error {
 		}
 	}
 	return nil
+}
+
+// Server-added labels are fine, but an unexpected edge/token affects execution.
+func matchesAdvancedCard(actual, expected any) bool {
+	if !containsJSON(actual, expected) {
+		return false
+	}
+	got, _ := actual.(map[string]any)
+	want, _ := expected.(map[string]any)
+	for _, key := range []string{"input", "outputSuccess", "outputTrue", "outputFalse", "outputError", "droptoken"} {
+		if _, exists := want[key]; exists {
+			continue
+		}
+		switch value := got[key].(type) {
+		case nil:
+		case []any:
+			if len(value) != 0 {
+				return false
+			}
+		case string:
+			if value != "" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // Compare supplied fields while permitting extra server-generated metadata.

@@ -436,6 +436,17 @@ Examples:
 		if err := requireValidFlow(report); err != nil {
 			return err
 		}
+		online, _ := cmd.Flags().GetBool("online")
+		if online || (ai && !dryRun) {
+			catalog, err := loadFlowCatalog()
+			if err != nil {
+				return fmt.Errorf("flow preflight: %w", err)
+			}
+			catalog.Validate(flow, &report)
+		}
+		if err := requireValidFlow(report); err != nil {
+			return err
+		}
 		if dryRun {
 			return printFlowPlan("create", advanced, flow, report, map[string]any{"ai": ai, "aiFolder": folderName})
 		}
@@ -459,7 +470,7 @@ Examples:
 			result, err = apiClient.CreateFlow(flow)
 		}
 		if err != nil {
-			return err
+			return fmt.Errorf("create was not confirmed; inspect existing flows before retrying: %w", err)
 		}
 
 		var created struct {
@@ -970,6 +981,7 @@ func init() {
 	flowsCreateCmd.Flags().Bool("ai", false, "Create disabled in the AI Flows review folder")
 	flowsCreateCmd.Flags().String("ai-folder", "AI Flows", "Review folder for --ai (created if missing)")
 	flowsCreateCmd.Flags().Bool("dry-run", false, "Validate and preview without creating a flow or folder")
+	flowsCreateCmd.Flags().Bool("online", false, "Also check card IDs and Logic references during dry-run (automatic for --ai writes)")
 	flowsDeleteCmd.Flags().Bool("force", false, "Confirm deletion (automatic backup required)")
 	flowsCardsCmd.Flags().String("type", "action", "Card type: trigger, condition, action")
 	flowsCardsCmd.Flags().String("filter", "", "Filter cards by name or ID")
