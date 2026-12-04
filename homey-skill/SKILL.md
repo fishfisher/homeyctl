@@ -139,3 +139,15 @@ schedule after writing. It never enables the plan or overwrites an existing
 one. Do not substitute generic app-settings writes or activate a Flow to
 test a plan. On missing app permissions, stop and explain the required access.
 Resolve app-plan card arguments via autocomplete after verification.
+
+## Reviewable AI drafts
+
+Use `flows plan <flow.json> --online --svg review.svg --out resolved.json`
+to resolve named device/Logic references, check the target Homey’s installed
+cards, and produce a visual review without writing to Homey. Optionally
+compare with an earlier export via `--against` and assert branch traversal
+via `--scenarios`. A scenario records would-be actions only; it does not
+test device behavior. Do not treat a successful preview as authorization to
+create or enable a Flow. Use `access check --json` for read probes and
+reported scopes. For explicit local credentials, add `--require-local-key`
+rather than falling back to broader credentials.

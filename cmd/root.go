@@ -98,6 +98,23 @@ var rootCmd = &cobra.Command{
 		cmd.Help()
 	},
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.CommandPath() == "homeyctl flows plan" {
+			online, _ := cmd.Flags().GetBool("online")
+			if !online {
+				pendingUpdate = nil
+				return nil // entirely offline, including the version check
+			}
+		}
+		localOnly, _ := cmd.Flags().GetBool(localKeyOption)
+		if localOnly {
+			pendingUpdate = nil
+			local, err := loadExplicitLocalKey()
+			if err != nil {
+				return err
+			}
+			cfg, apiClient = local, client.New(local)
+			return nil
+		}
 		startUpdateCheck(cmd)
 		if cmd.CommandPath() == "homeyctl flows layout" {
 			return nil // offline: only rewrites positions in a local file
