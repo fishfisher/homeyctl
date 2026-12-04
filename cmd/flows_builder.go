@@ -27,7 +27,7 @@ func verifyFlowWrite(id string, expected map[string]any, advanced bool) error {
 		return err
 	}
 	if broken, _ := document["broken"].(bool); broken {
-		return fmt.Errorf("Homey reports the saved flow as broken")
+		return fmt.Errorf("saved flow is marked broken by Homey")
 	}
 	for _, field := range []string{"name", "folder", "enabled"} {
 		if value, exists := expected[field]; exists && !reflect.DeepEqual(value, document[field]) {

@@ -38,14 +38,14 @@ var heatingGetCmd = &cobra.Command{
 		}
 		var plan map[string]any
 		if err := json.Unmarshal(raw, &plan); err != nil || plan["id"] != args[0] {
-			return fmt.Errorf("Heating Scheduler did not return the requested plan ID")
+			return fmt.Errorf("requested plan ID was not returned by Heating Scheduler")
 		}
 		return printJSONValue(plan)
 	},
 }
 
 func heatingAPIError(operation string, err error) error {
-	return fmt.Errorf("Heating Scheduler %s: %w (use an authorized key for the app API; the Flow and generic app-settings permissions are separate)", operation, err)
+	return fmt.Errorf("could not %s in Heating Scheduler: %w (use an authorized key for the app API; the Flow and generic app-settings permissions are separate)", operation, err)
 }
 
 func readHeatingPlans() ([]map[string]any, error) {
@@ -59,7 +59,7 @@ func readHeatingPlans() ([]map[string]any, error) {
 	}
 	for _, p := range plans {
 		if id, _ := p["id"].(string); id == "" {
-			return nil, fmt.Errorf("Heating Scheduler returned a plan without an ID")
+			return nil, fmt.Errorf("plan returned by Heating Scheduler has no ID")
 		}
 	}
 	return plans, nil
@@ -237,7 +237,7 @@ func verifyHeatingDevice(raw json.RawMessage, id string, draft map[string]any) e
 		} `json:"capabilitiesObj"`
 	}
 	if err := json.Unmarshal(raw, &device); err != nil || device.ID != id {
-		return fmt.Errorf("Homey did not return the requested thermostat")
+		return fmt.Errorf("requested thermostat was not returned by Homey")
 	}
 	for _, cap := range device.Capabilities {
 		if cap == "target_temperature" {
