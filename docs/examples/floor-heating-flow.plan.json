@@ -1,0 +1,29 @@
+{
+  "name": "Example: choose a heating plan",
+  "cards": {
+    "11111111-1111-4111-8111-111111111111": {
+      "type": "trigger", "id": "homey:manager:presence:last_user_left",
+      "x": 0, "y": 0, "outputSuccess": ["33333333-3333-4333-8333-333333333333"]
+    },
+    "22222222-2222-4222-8222-222222222222": {
+      "type": "trigger", "id": "homey:manager:presence:first_user_enter",
+      "x": 0, "y": 240, "outputSuccess": ["44444444-4444-4444-8444-444444444444"]
+    },
+    "33333333-3333-4333-8333-333333333333": {
+      "type": "condition", "id": "homey:device:{{device:Vacation switch}}:on",
+      "x": 420, "y": 0, "outputFalse": ["55555555-5555-4555-8555-555555555555"]
+    },
+    "44444444-4444-4444-8444-444444444444": {
+      "type": "condition", "id": "homey:device:{{device:Vacation switch}}:on",
+      "x": 420, "y": 240, "outputFalse": ["66666666-6666-4666-8666-666666666666"]
+    },
+    "55555555-5555-4555-8555-555555555555": {
+      "type": "action", "id": "homey:app:app.mskg.homey-heating:apply_plan", "x": 840, "y": 0,
+      "args": {"plan": {"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","name":"Example away"}}
+    },
+    "66666666-6666-4666-8666-666666666666": {
+      "type": "action", "id": "homey:app:app.mskg.homey-heating:apply_plan", "x": 840, "y": 240,
+      "args": {"plan": {"id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","name":"Example home"}}
+    }
+  }
+}

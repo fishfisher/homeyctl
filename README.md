@@ -657,3 +657,45 @@ does not execute a Flow or prove that an app's dynamic card arguments are
 valid: resolve those using `flows autocomplete`. If a create response is
 ambiguous, inspect existing Flows before retrying rather than creating a
 second copy.
+
+### Review an Advanced Flow without writing to Homey
+
+`flows plan` prepares a **disabled** Advanced Flow, separates behavior changes
+from card movement in a diff, and optionally writes a static SVG and resolved
+JSON. Both output files are private, local, and must not already exist.
+`--against old-flow.json` compares against a local export. Use `--json` for
+machine-readable field and card changes, including the resolved draft.
+
+- Reference a named device with `homey:device:{{device:Vacation switch}}:on`.
+  Use `homey:manager:logic|{{logic:AI.Heating.Active}}` for a Logic token.
+  An entire argument object can be `{"$device":"Gang"}` or
+  `{"$logic":"AI.Heating.Active"}` when the card only expects an ID/name
+  object. If it expects extra fields, use the complete object returned from
+  `flows autocomplete`. Ambiguous names fail rather than choosing a device.
+- `--inventory` uses a local snapshot JSON with `devices` and `variables`
+  keyed by ID; only IDs and names are needed. `--online` instead reads the
+  live inventory and checks card and Logic references without writing.
+- `--scenarios` checks which branch/action cards would be selected, given
+  explicit condition outcomes and optional simulated action errors. A condition
+  input represents the final outcome after inversion. An explicit empty
+  `expectActions` asserts that no action is selected. No actions run and the
+  simulator does not infer live presence, thermostat/app behavior, or timing.
+  It rejects unsupported timing behavior and ambiguous multi-arrival joins.
+
+The following offline example uses synthetic IDs. **Do not deploy it as-is**:
+
+```sh
+homeyctl flows plan docs/examples/floor-heating-flow.plan.json \
+  --inventory docs/examples/floor-heating-inventory.json \
+  --scenarios docs/examples/floor-heating-scenarios.json \
+  --layout --svg review.svg --out resolved.json
+```
+
+`homeyctl access check --json` reports Flow and Scheduler read probes and,
+if available, the Flow write scope reported by Homey. It never attempts a
+write; a successful read is not proof of write access. Add
+`--require-local-key` to `access check`, `flows`, or `heating` commands to use
+**only** the explicit `HOMEY_LOCAL_ADDRESS` and `HOMEY_LOCAL_TOKEN` from the
+environment, without loading saved credentials or falling back to cloud.
+Supply the key through your local secret manager; do not put it in commands,
+logs, or shared files.
