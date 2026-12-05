@@ -118,6 +118,12 @@ func TestAICreateEnforcesDisabledAndFolder(t *testing.T) {
 	var created map[string]any
 	testFlowServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
+		case "GET /api/manager/flow/flowcardtrigger/":
+			_, _ = w.Write([]byte(`[{"id":"homey:manager:flow:programmatic_trigger"}]`))
+		case "GET /api/manager/flow/flowcardcondition/", "GET /api/manager/flow/flowcardaction/":
+			_, _ = w.Write([]byte(`[]`))
+		case "GET /api/manager/logic/variable/":
+			_, _ = w.Write([]byte(`{}`))
 		case "GET /api/manager/flow/flowfolder/":
 			_, _ = w.Write([]byte(`{"review":{"id":"review","name":"AI Flows","parent":null}}`))
 		case "POST /api/manager/flow/flow/":
@@ -317,5 +323,38 @@ func TestRestoreWithoutIDRequiresExplicitTarget(t *testing.T) {
 	err := flowsRestoreCmd.RunE(flowsRestoreCmd, []string{path})
 	if err == nil || !strings.Contains(err.Error(), "--to") {
 		t.Fatalf("expected a missing-target error, got %v", err)
+	}
+}
+
+func TestAICreateStopsBeforeFolderWhenPreflightFails(t *testing.T) {
+	testFlowServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/manager/flow/flowcardtrigger/", "GET /api/manager/flow/flowcardcondition/", "GET /api/manager/flow/flowcardaction/":
+			_, _ = w.Write([]byte(`[]`))
+		case "GET /api/manager/logic/variable/":
+			_, _ = w.Write([]byte(`{}`))
+		default:
+			t.Errorf("preflight should stop before %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(500)
+		}
+	})
+	file := filepath.Join(t.TempDir(), "flow.json")
+	if err := os.WriteFile(file, []byte(`{"name":"Review","trigger":{"id":"homey:manager:flow:unknown"}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_ = flowsCreateCmd.Flags().Set("ai", "true")
+	t.Cleanup(func() { _ = flowsCreateCmd.Flags().Set("ai", "false") })
+	if err := flowsCreateCmd.RunE(flowsCreateCmd, []string{file}); err == nil || !strings.Contains(err.Error(), "not available on this Homey") {
+		t.Fatalf("expected a missing card error, got %v", err)
+	}
+}
+
+func TestAdvancedReadbackRejectsUnexpectedConnections(t *testing.T) {
+	want := map[string]any{"id": "trigger:one", "type": "trigger"}
+	if matchesAdvancedCard(map[string]any{"id": "trigger:one", "type": "trigger", "outputSuccess": []any{"extra"}}, want) {
+		t.Fatal("unexpected connection passed verification")
+	}
+	if !matchesAdvancedCard(map[string]any{"id": "trigger:one", "type": "trigger", "outputSuccess": []any{}, "label": "server metadata"}, want) {
+		t.Fatal("safe server metadata was rejected")
 	}
 }

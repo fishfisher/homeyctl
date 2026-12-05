@@ -165,7 +165,8 @@ homeyctl install-skill --path ~/.agents/skills
 homeyctl flows layout draft.json --write          # Arrange cards left to right, no overlaps
 homeyctl flows validate draft.json --json          # Offline structure and graph checks
 homeyctl flows validate draft.json --online --json # Installed cards and Logic references
-homeyctl flows create draft.json --ai --dry-run     # Preview; no API calls or writes
+homeyctl flows create draft.json --ai --dry-run     # Offline preview; no API calls or writes
+homeyctl flows create draft.json --ai --dry-run --online # Also check live card/Logic references
 homeyctl flows create draft.json --ai --json        # Disabled, in the AI Flows folder
 homeyctl flows list --folder "AI Flows" --disabled # Drafts awaiting review
 homeyctl flows enable <id>                         # Show what enabling does; no change
@@ -613,3 +614,46 @@ export HOMEY_LOCAL_TOKEN=your-local-token
 export HOMEY_CLOUD_TOKEN=your-cloud-token
 export HOMEY_CLOUD_ADDRESS=https://your-homey-id.connect.athom.com
 ```
+
+### Heating Scheduler (Homey Pro)
+
+`homeyctl heating` uses the app's protected plans API, not Homey's general
+schedules or the generic app-settings store. The route contract was checked
+against the [app's 2.0.7 release](https://github.com/mskg/homey-heating/tree/release/v2.0.7)
+and [Athom's app API documentation](https://apps.developer.homey.app/advanced/web-api).
+Use an authorized Homey key that can access the app API and read the chosen
+device. This is separate from `homey.flow`, which Athom requires to
+[create or update Advanced Flows](https://athombv.github.io/node-homey-api/HomeyAPIV3Local.ManagerFlow.html).
+A credential that can list flows or read generic device information does not
+necessarily have either app access or Flow write access.
+
+```sh
+homeyctl heating list --json
+homeyctl heating get <existing-plan-id> --json
+homeyctl heating draft room-plan.json          # live read checks only
+homeyctl heating draft room-plan.json --apply  # create, disabled; backup + read-back
+```
+
+The draft input uses the app's JSON schema. Choose a **new stable UUID** and a
+unique name, set `enabled: false`, `zones: []`, and put exactly one thermostat ID
+in `devices`. Include a nonempty `schedule`: each entry has `day` (Sunday=0,
+Monday=1, ..., Saturday=6), `hour`, `minute`, and `targetTemperature` (°C).
+Optionally include `description` and `overrides` (e.g.
+`{"Holiday":{"targetTemperature":20}}`). Do not include a manual thermostat
+mode. The live preview reads the plans and verifies the target device. Apply
+backs up the current plan list and requires a separate GET to verify the
+saved plan, including that the app did not strip the thermostat binding.
+Keep the same UUID when retrying; identical drafts are reused, conflicting
+IDs or names are refused. The upstream API is an upsert without a conditional
+create, so do not apply concurrently against the same plan. This command
+does not edit or activate an existing plan or change Homey's global heating
+mode. The behavior suite uses a mock Homey server; confirm app authorization
+and compatibility with your installed version before applying.
+
+For AI-created flows, `flows create --ai` now checks installed cards and
+Logic references before creating the review folder or flow. A plain
+`--dry-run` stays offline; add `--online` for the same read-only checks. This
+does not execute a Flow or prove that an app's dynamic card arguments are
+valid: resolve those using `flows autocomplete`. If a create response is
+ambiguous, inspect existing Flows before retrying rather than creating a
+second copy.

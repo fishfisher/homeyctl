@@ -110,7 +110,8 @@ var rootCmd = &cobra.Command{
 		}
 		if cmd.CommandPath() == "homeyctl flows create" {
 			dryRun, _ := cmd.Flags().GetBool("dry-run")
-			if dryRun {
+			online, _ := cmd.Flags().GetBool("online")
+			if dryRun && !online {
 				return nil
 			}
 		}

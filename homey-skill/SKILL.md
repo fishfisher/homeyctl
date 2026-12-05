@@ -87,7 +87,7 @@ Save the draft as a local JSON file. Validate and preview it:
 homeyctl flows layout draft.json --write
 homeyctl flows validate draft.json --json
 homeyctl flows validate draft.json --online --json
-homeyctl flows create draft.json --ai --dry-run
+homeyctl flows create draft.json --ai --dry-run --online
 ```
 
 Offline validation checks structural and graph constraints. Online validation checks installed card IDs and Logic references. Neither executes the automation or guarantees behavior, app-specific argument semantics, or valid credentials inside external integrations. Inspect any remaining referenced devices, zones, users, tokens, and autocomplete values yourself.
@@ -102,7 +102,7 @@ For a new AI-built flow, always use:
 homeyctl flows create draft.json --ai --json
 ```
 
-`--ai` overrides `enabled` to false and assigns the root-level `AI Flows` folder, creating it if necessary. Use a different review-folder name only when the user requests it. The CLI fetches the created flow to verify the requested state and structure. Keep the returned flow ID.
+`--ai` overrides `enabled` to false and assigns the root-level `AI Flows` folder, creating it if necessary. Use a different review-folder name only when the user requests it. The CLI preflights installed card IDs and Logic references before the first write and fetches the created flow to verify the requested state and graph. Keep the returned flow ID. If creation was not confirmed, inspect existing Flows before retrying; never send a blind second create.
 
 Report the created draft's name, ID, folder, disabled state, variables created or reused, and how to review it in Homey. Give a short behavior checklist, including the false/error branch and manual override. Invite the user to inspect it and decide when to enable it and where to move it. Do not trigger the flow as a validation shortcut: disabled flows can still have manually executable paths.
 
@@ -127,3 +127,15 @@ To restore an existing flow, run `homeyctl flows restore <backup-file> --dry-run
 ## Other Homey work
 
 Use [command-reference.md](references/command-reference.md) for devices, moods, presence, energy, system operations, and HomeyScript. Use [research.md](references/research.md) for the official API and MCP context. Report limitations plainly. Keep tool-specific setup out of the automation design so the same workflow works in Codex, Claude Code, OpenCode, Copilot, or another shell-capable agent.
+
+
+## Heating Scheduler plans
+
+Use `homeyctl heating list` and `heating get <id>` to inspect published plans.
+Use `heating draft plan.json` to preview a disabled one-thermostat plan against
+live inventory. Use `--apply` only when plan creation is authorized. The
+command backs up the current plan list and verifies the exact binding and
+schedule after writing. It never enables the plan or overwrites an existing
+one. Do not substitute generic app-settings writes or activate a Flow to
+test a plan. On missing app permissions, stop and explain the required access.
+Resolve app-plan card arguments via autocomplete after verification.
