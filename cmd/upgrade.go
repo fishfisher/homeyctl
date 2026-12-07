@@ -20,8 +20,7 @@ var newUpdateClient = update.NewClient
 // the test binary.
 var executablePath = update.Executable
 
-// assetName is a variable so tests run on CI's Linux runners, where the
-// real resolver refuses because releases are macOS-only.
+// assetName is a variable so tests can use the same fixture on every platform.
 var assetName = update.AssetName
 
 // errStale makes `upgrade --check` exit non-zero when behind, without the

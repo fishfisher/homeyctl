@@ -1,0 +1,30 @@
+services:
+  homeyctl:
+    image: homeyctl:local
+    build:
+      context: ..
+    env_file:
+      - homey.env
+    volumes:
+      - homeyctl-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    command: ["devices", "list"]
+
+  mcp:
+    extends:
+      service: homeyctl
+    profiles: ["mcp"]
+    command: ["mcp", "--transport", "http", "--listen", "0.0.0.0:8787"]
+    ports:
+      - "127.0.0.1:8787:8787"
+    restart: unless-stopped
+
+volumes:
+  homeyctl-data:

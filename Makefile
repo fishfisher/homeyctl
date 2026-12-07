@@ -1,7 +1,12 @@
-.PHONY: build test fmt lint tools
+.PHONY: build build-linux test fmt lint tools
 
 build:
 	go build -o homeyctl .
+
+build-linux:
+	mkdir -p dist
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o dist/homeyctl-linux-amd64 .
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/homeyctl-linux-arm64 .
 
 test:
 	go test ./...

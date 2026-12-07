@@ -22,6 +22,22 @@ jobs:
       - name: Test
         run: go test -v ./...
 
+      - name: Cross-compile Linux binaries
+        run: make build-linux
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container
+        run: docker build -t homeyctl:test .
+      - name: Check runtime and embedded CLI
+        run: |
+          docker run --rm --read-only homeyctl:test --version
+          docker run --rm --read-only \
+            -v "$PWD/homey-skill/assets:/work:ro" homeyctl:test \
+            flows validate /work/advanced-manual-delay.json --json
+
   lint:
     runs-on: ubuntu-latest
     steps:

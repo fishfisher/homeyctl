@@ -129,7 +129,7 @@ git tag v0.x.x && git push origin v0.x.x
 goreleaser release --clean
 ```
 
-GoReleaser builds darwin amd64+arm64 binaries plus `checksums.txt` and attaches
+GoReleaser builds darwin and linux amd64+arm64 binaries plus `checksums.txt` and attaches
 them to the release. Users install with `install.sh`, which resolves the latest
 tag, verifies the checksum, and installs the binary; from v1.5.0 they upgrade
 with `homeyctl upgrade`, which does the same in Go.

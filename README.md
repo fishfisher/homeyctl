@@ -8,7 +8,7 @@ A command-line interface for controlling [Homey](https://homey.app) smart home d
 
 ## Installation
 
-### Install script (macOS)
+### Install script (macOS and Linux)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/fishfisher/homeyctl/main/install.sh | sh
@@ -23,6 +23,26 @@ to `~/.local/bin`. Override with `HOMEYCTL_VERSION=v1.4.0` or
 If `~/.local/bin` is not on your `PATH`, the script says so; add it to your shell
 profile. It installs outside Homebrew's prefix on purpose, so `brew` never manages
 or removes the binary.
+
+Linux builds support amd64 and arm64, including a Raspberry Pi with a 64-bit OS.
+Linux release assets become available with the first release containing this
+support; older releases only include macOS binaries. To run this checkout now,
+use `make build-linux` or the Docker setup below.
+
+### Agents on a server, NAS, or another computer
+
+Ordinary `homeyctl` commands run and exit. Install it alongside an agent with a
+shell. For MCP clients, `homeyctl mcp` exposes the flow builder as a running tool
+server. Flows stored in Homey continue running on Homey while the agent is off.
+
+For agents on another machine, prepare three things: this CLI and its bundled
+skill, a Homey API key with the required scopes, and network access to the selected
+Homey (LAN/VPN or its verified remote HTTPS endpoint). See the
+[MCP setup guide](docs/mcp.md) for local clients and the additional hosting and
+OAuth requirements for ChatGPT/Claude web connectors.
+
+See [deployment and agent setup](docs/deployment.md) for Linux, Docker, cloud
+agents, persistent backups, and the limits of running directly on Homey.
 
 ### Upgrading
 
@@ -141,6 +161,7 @@ Available presets: `readonly`, `control`, `full`
 
 Configuration is stored in your OS config directory. On macOS this is
 `~/Library/Application Support/homeyctl/config.toml`.
+On Linux it is `${XDG_CONFIG_HOME:-~/.config}/homeyctl/config.toml`.
 
 Remote mode requires the selected Homey's HTTPS API address and a key accepted by
 that Homey. It does not send Homey device-manager requests to the Athom account API.

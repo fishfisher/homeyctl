@@ -26,6 +26,8 @@ Thumbs.db
 
 # Config (may contain secrets)
 config.toml
+.env
+*.env
 
 # Claude
 .claude/

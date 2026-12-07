@@ -17,6 +17,23 @@ import (
 
 const asset = "homeyctl-darwin-arm64"
 
+func TestAssetNamePlatforms(t *testing.T) {
+	for _, goos := range []string{"darwin", "linux"} {
+		for _, goarch := range []string{"amd64", "arm64"} {
+			got, err := assetNameFor(goos, goarch)
+			want := "homeyctl-" + goos + "-" + goarch
+			if err != nil || got != want {
+				t.Errorf("assetNameFor(%q, %q) = %q, %v; want %q", goos, goarch, got, err, want)
+			}
+		}
+	}
+	for _, platform := range [][2]string{{"windows", "amd64"}, {"linux", "arm"}, {"linux", "386"}} {
+		if _, err := assetNameFor(platform[0], platform[1]); err == nil {
+			t.Errorf("expected unsupported platform error for %v", platform)
+		}
+	}
+}
+
 // fakeGitHub serves a latest-release endpoint and one release's assets.
 type fakeGitHub struct {
 	latest    string

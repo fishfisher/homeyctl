@@ -44,16 +44,19 @@ else
 	die "need curl or wget"
 fi
 
-os=$(uname -s)
-[ "$os" = "Darwin" ] || die "homeyctl currently ships macOS builds only (detected $os)"
+case $(uname -s) in
+Darwin) os="darwin" ;;
+Linux) os="linux" ;;
+*) die "homeyctl supports macOS and Linux (detected $(uname -s))" ;;
+esac
 
 case $(uname -m) in
 arm64 | aarch64) arch="arm64" ;;
 x86_64 | amd64) arch="amd64" ;;
-*) die "unsupported architecture: $(uname -m)" ;;
+*) die "unsupported architecture: $(uname -m); use a 64-bit amd64 or arm64 OS" ;;
 esac
 
-asset="${BIN_NAME}-darwin-${arch}"
+asset="${BIN_NAME}-${os}-${arch}"
 
 version="${HOMEYCTL_VERSION:-}"
 if [ -z "$version" ]; then
@@ -75,7 +78,7 @@ base="https://github.com/${REPO}/releases/download/${version}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT INT TERM
 
-echo "Downloading ${BIN_NAME} ${version} (darwin/${arch})..."
+echo "Downloading ${BIN_NAME} ${version} (${os}/${arch})..."
 fetch "${base}/${asset}" "${tmp}/${asset}" || die "download failed: ${base}/${asset}"
 
 # Verify against the release checksums rather than trusting the transfer alone.
@@ -106,7 +109,7 @@ install -m 0755 "${tmp}/${asset}" "${bin_dir}/${BIN_NAME}"
 
 # The binaries are ad-hoc signed by the Go toolchain, not notarized. Clearing the
 # quarantine attribute avoids Gatekeeper blocking a binary fetched by a browser.
-if command -v xattr >/dev/null 2>&1; then
+if [ "$os" = "darwin" ] && command -v xattr >/dev/null 2>&1; then
 	xattr -d com.apple.quarantine "${bin_dir}/${BIN_NAME}" 2>/dev/null || true
 fi
 

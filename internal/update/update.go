@@ -70,17 +70,20 @@ func (c *Client) LatestTag(ctx context.Context) (string, error) {
 	return body.TagName, nil
 }
 
-// AssetName is the release asset for the running platform. Releases ship
-// macOS builds only, matching install.sh.
+// AssetName is the release asset for the running platform, matching install.sh.
 func AssetName() (string, error) {
-	if runtime.GOOS != "darwin" {
-		return "", fmt.Errorf("homeyctl releases ship macOS builds only (running on %s)", runtime.GOOS)
+	return assetNameFor(runtime.GOOS, runtime.GOARCH)
+}
+
+func assetNameFor(goos, goarch string) (string, error) {
+	if goos != "darwin" && goos != "linux" {
+		return "", fmt.Errorf("homeyctl releases support macOS and Linux (running on %s)", goos)
 	}
-	switch runtime.GOARCH {
+	switch goarch {
 	case "arm64", "amd64":
-		return fmt.Sprintf("%s-darwin-%s", binName, runtime.GOARCH), nil
+		return fmt.Sprintf("%s-%s-%s", binName, goos, goarch), nil
 	default:
-		return "", fmt.Errorf("unsupported architecture: %s", runtime.GOARCH)
+		return "", fmt.Errorf("unsupported architecture: %s (use a 64-bit amd64 or arm64 OS)", goarch)
 	}
 }
 
