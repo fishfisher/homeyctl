@@ -638,38 +638,47 @@ export HOMEY_CLOUD_ADDRESS=https://your-homey-id.connect.athom.com
 
 ### Heating Scheduler (Homey Pro)
 
-`homeyctl heating` uses the app's protected plans API, not Homey's general
-schedules or the generic app-settings store. The route contract was checked
-against the [app's 2.0.7 release](https://github.com/mskg/homey-heating/tree/release/v2.0.7)
-and [Athom's app API documentation](https://apps.developer.homey.app/advanced/web-api).
-Use an authorized Homey key that can access the app API and read the chosen
-device. This is separate from `homey.flow`, which Athom requires to
-[create or update Advanced Flows](https://athombv.github.io/node-homey-api/HomeyAPIV3Local.ManagerFlow.html).
-A credential that can list flows or read generic device information does not
-necessarily have either app access or Flow write access.
+`homeyctl heating` wraps the app API of
+[Heating Scheduler](https://github.com/mskg/homey-heating) (`app.mskg.homey-heating`),
+checked against its 2.0.7 source. Use a Homey key that can access the app API;
+that is separate from `homey.flow` and from generic device access.
 
 ```sh
-homeyctl heating list --json
-homeyctl heating get <existing-plan-id> --json
-homeyctl heating draft room-plan.json          # live read checks only
-homeyctl heating draft room-plan.json --apply  # create, disabled; backup + read-back
+homeyctl heating list                       # plans, targets, overrides
+homeyctl heating get "Bad" --json           # one plan, by ID or exact name
+homeyctl heating schedule                   # target and measured temperature per thermostat now
+homeyctl heating zones | devices            # what plans can target
+homeyctl heating mode                       # global mode
+homeyctl heating mode DayAtHome [--yes]     # shows the plans it overrides; sets it with --yes
+
+homeyctl heating draft plan.json [--apply]  # new disabled plan
+homeyctl heating update "Bad" patch.json [--dry-run]
+homeyctl heating enable "Bad" [--yes]       # shows thermostats, temperature now and conflicts
+homeyctl heating disable "Bad"
+homeyctl heating delete "Bad" --force       # refused while a flow or script uses the plan
+homeyctl heating reset --force              # the app's default plans
+homeyctl heating restore <backup.json> [--dry-run]
+
+homeyctl heating settings                   # timeline notifications
+homeyctl heating settings set NotifySetError true
 ```
 
-The draft input uses the app's JSON schema. Choose a **new stable UUID** and a
-unique name, set `enabled: false`, `zones: []`, and put exactly one thermostat ID
-in `devices`. Include a nonempty `schedule`: each entry has `day` (Sunday=0,
-Monday=1, ..., Saturday=6), `hour`, `minute`, and `targetTemperature` (°C).
-Optionally include `description` and `overrides` (e.g.
-`{"Holiday":{"targetTemperature":20}}`). Do not include a manual thermostat
-mode. The live preview reads the plans and verifies the target device. Apply
-backs up the current plan list and requires a separate GET to verify the
-saved plan, including that the app did not strip the thermostat binding.
-Keep the same UUID when retrying; identical drafts are reused, conflicting
-IDs or names are refused. The upstream API is an upsert without a conditional
-create, so do not apply concurrently against the same plan. This command
-does not edit or activate an existing plan or change Homey's global heating
-mode. The behavior suite uses a mock Homey server; confirm app authorization
-and compatibility with your installed version before applying.
+A plan has a stable `id`, a `name`, `enabled`, `zones` and/or `devices`, a
+weekly `schedule` (`day` with Sunday = 0, `hour`, `minute`,
+`targetTemperature` in °C) and optional `overrides` per mode
+(`{"Holiday": {"targetTemperature": 20}}`). While the global mode is not
+Automatic, an enabled plan with an override for that mode uses it instead of
+its schedule. When several enabled plans set one thermostat, the app's
+conflict policy picks the highest temperature by default. Prefer zones over
+devices: a replaced thermostat in the same zone is picked up by itself.
+
+Every write backs up all plans to the backup folder first and reads the
+result back. The app silently drops zones and devices it does not know, so
+the CLI checks targets before writing; `restore` takes any of those backups
+(or `heating list --json` output). Writes are upserts without locking, so do
+not change the same plan from two tools at once. The app's other settings
+(conflict and temperature policy, timing) cannot be set through its API in
+2.0.7, so `settings` covers the notifications only.
 
 For AI-created flows, `flows create --ai` now checks installed cards and
 Logic references before creating the review folder or flow. A plain

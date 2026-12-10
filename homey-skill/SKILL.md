@@ -131,14 +131,24 @@ Use [command-reference.md](references/command-reference.md) for devices, moods, 
 
 ## Heating Scheduler plans
 
-Use `homeyctl heating list` and `heating get <id>` to inspect published plans.
-Use `heating draft plan.json` to preview a disabled one-thermostat plan against
-live inventory. Use `--apply` only when plan creation is authorized. The
-command backs up the current plan list and verifies the exact binding and
-schedule after writing. It never enables the plan or overwrites an existing
-one. Do not substitute generic app-settings writes or activate a Flow to
-test a plan. On missing app permissions, stop and explain the required access.
-Resolve app-plan card arguments via autocomplete after verification.
+Read with `homeyctl heating list`, `get <plan>`, `schedule` (what each
+thermostat gets now), `mode`, `zones` and `devices`. Temperatures belong in
+plans: a plan's `overrides` replace its schedule while the global mode
+(`DayAtHome`, `DayAway`, `Sleep`, `Holiday`, `OutOfSeason`) is active, so a
+flow should switch the mode or apply a plan rather than set thermostats
+directly. Prefer plans that target zones over devices.
+
+Create plans with `heating draft plan.json` (preview) and `--apply` when
+authorized; drafts are disabled. Change them with `heating update <plan>
+patch.json --dry-run`, then without `--dry-run`. `heating enable <plan>` and
+`heating mode <mode>` without `--yes` show the thermostats affected, the
+temperature right now and other plans setting the same thermostats; add `--yes`
+only after the user approves those effects. Every write backs up all plans
+and reads the result back; `heating restore <backup> --dry-run` shows how to
+undo. `delete` and `reset` need `--force` and the user's explicit approval.
+Do not use generic app-settings writes for plans, and do not trigger a Flow
+to test a plan. On missing app permissions, stop and explain the access
+needed. Resolve the app's flow-card plan arguments via autocomplete.
 
 ## Reviewable AI drafts
 
