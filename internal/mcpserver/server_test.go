@@ -54,6 +54,15 @@ func TestMCPDiscoveryAndUntrustedArguments(t *testing.T) {
 	if err != nil || result.IsError || !reflect.DeepEqual(calls, [][]string{{"devices", "list"}}) {
 		t.Fatalf("read failed: %v, %v, %v", result, err, calls)
 	}
+	calls = nil
+	for _, args := range []map[string]any{{"resource": "heating_plans", "id": "Bad"}, {"resource": "heating_schedule"}} {
+		if result, err := session.CallTool(ctx, &mcp.CallToolParams{Name: "homey_read", Arguments: args}); err != nil || result.IsError {
+			t.Fatalf("heating read failed: %v, %v", result, err)
+		}
+	}
+	if !reflect.DeepEqual(calls, [][]string{{"heating", "get", "Bad"}, {"heating", "schedule"}}) {
+		t.Fatalf("heating reads: %v", calls)
+	}
 }
 
 func TestCreateValidatesBeforeWritingAndForcesAIDraft(t *testing.T) {
