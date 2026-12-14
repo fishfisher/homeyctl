@@ -150,6 +150,42 @@ Do not use generic app-settings writes for plans, and do not trigger a Flow
 to test a plan. On missing app permissions, stop and explain the access
 needed. Resolve the app's flow-card plan arguments via autocomplete.
 
+## Schedules
+
+Homey Schedules (firmware 13.6.0+) keep devices, moods or variables in a state
+during weekly events. Prefer a schedule over a Flow for "between these times,
+on these days, keep X like this", optionally only while a zone is active,
+someone is home or asleep, a Logic variable or a capability matches. Keep
+Flows for reacting to events (doorbell, price change) and one-shot actions.
+
+Read with `homeyctl schedules list`, `get <schedule>`, `targets` (default
+state per target), `log` (each decision and the values written) and
+`flows find --device <name>`, which lists schedules too. Create with
+`schedules create schedule.json` (validates targets, capabilities, values,
+zones, users, variables and folder; Homey itself accepts dangling
+references), then `--apply`; schedules are created disabled. Change with
+`schedules update <schedule> patch.json --dry-run`; `events` is replaced
+whole. Flows can enable, disable and check a schedule with built-in cards.
+
+Behaviour to design for:
+- When an event ends a target goes to its default state only if it has one.
+  The Homey app sets one; a target added through the API has none (null) and
+  is left as it is, so a light stays on. Set it with `schedules default-state
+  <device> state.json` (e.g. `{"capabilities": {"onoff": false}}`) before
+  enabling. A new default state takes effect at the next event end.
+- Enabling or changing a schedule during an event applies that event's state
+  at once, even if a flow or a person changed the device since the event began.
+  Outside events nothing is written until the next event starts.
+- A manual or Flow change lasts until an event starts or ends or a condition
+  changes. Two automations on one device fight; `schedules enable <schedule>`
+  without `--yes` lists the flows, scripts and schedules that refer to each
+  target or its zones. Resolve them before enabling, and enable only with the
+  user's approval of the effects.
+- Homey ignores a supplied `id`, so `schedules restore` of a deleted schedule
+  gives it a new ID; flow cards that enable or disable it must be repointed.
+- A flow card's `ownerUri` can name an old device while its `id` names the
+  device Homey actually controls; read devices from the card `id`.
+
 ## Reviewable AI drafts
 
 Use `flows plan <flow.json> --online --svg review.svg --out resolved.json`

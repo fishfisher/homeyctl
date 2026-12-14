@@ -22,6 +22,10 @@ type usageIndex struct {
 	// scriptsErr is set when scripts could not be read (e.g. the HomeyScript
 	// app is not installed); flows are still searched.
 	scriptsErr error
+	// schedules are searched too; schedulesErr is set on firmware without
+	// Schedules (before 13.6.0) or without the scope.
+	schedules    []map[string]any
+	schedulesErr error
 }
 
 type indexedFlow struct {
@@ -52,12 +56,21 @@ type ScriptUsage struct {
 	Match string `json:"match"` // "id" or "name"
 }
 
-type usage struct {
-	Flows   []FlowUsage   `json:"flows"`
-	Scripts []ScriptUsage `json:"scripts"`
+// ScheduleUsage is one schedule that controls, waits for or otherwise names
+// the target (a target device, a zone, user or variable in a condition).
+type ScheduleUsage struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Enabled bool   `json:"enabled"`
 }
 
-func (u usage) empty() bool { return len(u.Flows) == 0 && len(u.Scripts) == 0 }
+type usage struct {
+	Flows     []FlowUsage     `json:"flows"`
+	Scripts   []ScriptUsage   `json:"scripts"`
+	Schedules []ScheduleUsage `json:"schedules"`
+}
+
+func (u usage) empty() bool { return len(u.Flows) == 0 && len(u.Scripts) == 0 && len(u.Schedules) == 0 }
 
 // loadUsageIndexFunc is a variable so tests can supply an index directly.
 var loadUsageIndexFunc = loadUsageIndex
@@ -91,6 +104,12 @@ func loadUsageIndex() (*usageIndex, error) {
 		}
 		return index.flows[i].id < index.flows[j].id
 	})
+
+	if schedules, err := readSchedules(); err != nil {
+		index.schedulesErr = err
+	} else {
+		index.schedules = schedules
+	}
 
 	data, err := apiClient.GetHomeyScripts()
 	if err != nil {
@@ -128,7 +147,7 @@ func loadUsageIndex() (*usageIndex, error) {
 // and only when long enough not to match by accident. excludeFlow skips a
 // flow's own document when the target is that flow.
 func (ix *usageIndex) find(targetID, name, excludeFlow string) usage {
-	result := usage{Flows: []FlowUsage{}, Scripts: []ScriptUsage{}}
+	result := usage{Flows: []FlowUsage{}, Scripts: []ScriptUsage{}, Schedules: []ScheduleUsage{}}
 	for _, f := range ix.flows {
 		if f.id == excludeFlow {
 			continue
@@ -140,6 +159,16 @@ func (ix *usageIndex) find(targetID, name, excludeFlow string) usage {
 		result.Flows = append(result.Flows, FlowUsage{ID: f.id, Name: f.name, Type: flowKindShort(f.advanced), Enabled: f.enabled, References: refs})
 	}
 	lowerID := strings.ToLower(targetID)
+	for _, s := range ix.schedules {
+		id, _ := s["id"].(string)
+		if id == targetID {
+			continue
+		}
+		data, _ := json.Marshal(s)
+		if lowerID != "" && strings.Contains(strings.ToLower(string(data)), lowerID) {
+			result.Schedules = append(result.Schedules, ScheduleUsage{ID: id, Name: scheduleName(s), Enabled: s["enabled"] == true})
+		}
+	}
 	for _, s := range ix.scripts {
 		code := strings.ToLower(s.code)
 		switch {
@@ -198,6 +227,13 @@ func printUsage(u usage, scriptsErr error) {
 		}
 		tbl.Print()
 	}
+	for _, s := range u.Schedules {
+		state := "enabled"
+		if !s.Enabled {
+			state = "disabled"
+		}
+		fmt.Printf("Schedule %q (%s) controls or checks it: %s\n", s.Name, state, s.ID)
+	}
 	for _, s := range u.Scripts {
 		if s.Match == "id" {
 			fmt.Printf("HomeyScript %q uses its ID.\n", s.Name)
@@ -212,11 +248,11 @@ func printUsage(u usage, scriptsErr error) {
 
 var flowsFindCmd = &cobra.Command{
 	Use:   "find",
-	Short: "Find the flows and HomeyScripts that use a device, variable, or flow",
+	Short: "Find the flows, schedules and HomeyScripts that use a device, variable, or flow",
 	Long: `List every flow that references a device, Logic variable, or other flow, and
 where: trigger, condition or action card, droptoken, variable argument, or a
-tag embedded in text. HomeyScripts are searched too; a script that only
-mentions the name is reported as a possible use.
+tag embedded in text. Schedules that control or check it and HomeyScripts are
+searched too; a script that only mentions the name is reported as a possible use.
 
 All flows are fetched in two requests, so this is fast even on large homes.
 It is read-only.
@@ -269,9 +305,12 @@ Examples:
 		}
 		u := index.find(id, name, exclude)
 		if isJSON() {
-			out := map[string]any{"target": map[string]any{"kind": kind, "id": id, "name": name}, "flows": u.Flows, "scripts": u.Scripts}
+			out := map[string]any{"target": map[string]any{"kind": kind, "id": id, "name": name}, "flows": u.Flows, "scripts": u.Scripts, "schedules": u.Schedules}
 			if index.scriptsErr != nil {
 				out["scriptsError"] = index.scriptsErr.Error()
+			}
+			if index.schedulesErr != nil {
+				out["schedulesError"] = index.schedulesErr.Error()
 			}
 			return printJSONValue(out)
 		}

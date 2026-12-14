@@ -43,10 +43,10 @@ func New(version string, run Runner, guides map[string]string) *mcp.Server {
 		}
 		return map[string]string{"guide": guide, "server_policy": instructions}, nil
 	})
-	register(s, b, "homey_read", "Read devices, zones, flows, flow_folders, variables, apps, heating_plans or heating_schedule. Optional id selects one item (flows: exact ID recommended).", true, b.read)
+	register(s, b, "homey_read", "Read devices, zones, flows, flow_folders, variables, apps, heating_plans, heating_schedule, schedules, schedule_targets or schedule_log. Optional id selects one item (flows: exact ID recommended).", true, b.read)
 	register(s, b, "homey_flow_cards", "Discover installed trigger, condition or action card schemas before building a flow.", true, b.cards)
 	register(s, b, "homey_flow_autocomplete", "Resolve a flow card argument's autocomplete options using an installed card ID.", true, b.autocomplete)
-	register(s, b, "homey_flow_find", "Find flows referencing a device, variable, flow or exact ID before changing related automation.", true, b.find)
+	register(s, b, "homey_flow_find", "Find flows, schedules and scripts referencing a device, variable, flow or exact ID before changing related automation.", true, b.find)
 	register(s, b, "homey_flow_audit", "Inspect stored flows for structural and reference problems without changing Homey.", true, func(ctx context.Context, in struct{}) (any, error) {
 		return b.run(ctx, "flows", "audit", "--problems")
 	})
@@ -83,7 +83,7 @@ func register[I any](s *mcp.Server, b *bridge, name, description string, readOnl
 }
 
 type ReadInput struct {
-	Resource string `json:"resource" jsonschema:"devices, zones, flows, flow_folders, variables, apps, heating_plans (Heating Scheduler) or heating_schedule (current target per thermostat)"`
+	Resource string `json:"resource" jsonschema:"devices, zones, flows, flow_folders, variables, apps, heating_plans (Heating Scheduler), heating_schedule (current target per thermostat), schedules (Homey Schedules), schedule_targets (default state per target) or schedule_log (recent scheduler writes)"`
 	ID       string `json:"id,omitempty" jsonschema:"Optional exact ID or unambiguous name"`
 }
 
@@ -108,6 +108,13 @@ func (b *bridge) read(ctx context.Context, in ReadInput) (any, error) {
 			return nil, fmt.Errorf("heating_schedule takes no id")
 		}
 		return b.run(ctx, "heating", "schedule")
+	case "schedules":
+		args = []string{"schedules"}
+	case "schedule_targets", "schedule_log":
+		if in.ID != "" {
+			return nil, fmt.Errorf("%s takes no id", in.Resource)
+		}
+		return b.run(ctx, "schedules", strings.TrimPrefix(in.Resource, "schedule_"))
 	default:
 		return nil, fmt.Errorf("unsupported resource %q", in.Resource)
 	}
