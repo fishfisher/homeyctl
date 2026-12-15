@@ -181,6 +181,10 @@ Behaviour to design for:
   without `--yes` lists the flows, scripts and schedules that refer to each
   target or its zones. Resolve them before enabling, and enable only with the
   user's approval of the effects.
+- Every event's `state` must name every target in `targetUris`; give a
+  target `{"capabilities": {}}` to leave it alone during that event (useful
+  for lights you only want switched off by the default state). Logic variable
+  targets are `homey:variable:<id>` with state `{"value": …}`.
 - Homey ignores a supplied `id`, so `schedules restore` of a deleted schedule
   gives it a new ID; flow cards that enable or disable it must be repointed.
 - A flow card's `ownerUri` can name an old device while its `id` names the

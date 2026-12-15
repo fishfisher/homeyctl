@@ -179,6 +179,10 @@ func (inv *scheduleInventory) targetName(uri string) string {
 		if name, ok := inv.moods[id]; ok {
 			return name
 		}
+	case "variable":
+		if v, ok := inv.variables[id]; ok {
+			return v.Name
+		}
 	}
 	return uri + " (missing)"
 }
@@ -212,6 +216,10 @@ func validateSchedule(s map[string]any, inv *scheduleInventory) []string {
 		case "mood":
 			if _, ok := inv.moods[id]; !ok {
 				add("target %s is not a mood on this Homey", uri)
+			}
+		case "variable":
+			if _, ok := inv.variables[id]; !ok {
+				add("target %s is not a Logic variable on this Homey", uri)
 			}
 		}
 	}
@@ -254,6 +262,13 @@ func validateSchedule(s map[string]any, inv *scheduleInventory) []string {
 				validateScheduleState(uri, value, where, inv, add)
 			}
 		}
+		if state, ok := event["state"].(map[string]any); ok {
+			for _, uri := range stringList(s["targetUris"]) {
+				if _, ok := state[uri]; !ok {
+					add("event %d state needs every target; add %s (use {\"capabilities\":{}} to leave it as is during the event)", i+1, uri)
+				}
+			}
+		}
 		if conditions, ok := event["conditions"].(map[string]any); ok {
 			validateScheduleConditions(conditions, fmt.Sprintf("event %d", i+1), inv, add)
 		}
@@ -293,6 +308,12 @@ func validateScheduleState(uri string, value any, where string, inv *scheduleInv
 		return
 	}
 	kind, id, _ := strings.Cut(strings.TrimPrefix(uri, "homey:"), ":")
+	if kind == "variable" {
+		if v, ok := inv.variables[id]; ok {
+			validateVariableValue(v, state, where, add)
+		}
+		return
+	}
 	if kind != "device" {
 		return
 	}
@@ -340,6 +361,29 @@ func validateScheduleState(uri string, value any, where string, inv *scheduleInv
 		if _, ok := capabilities[capID]; !ok {
 			add("%s: capabilitiesOptions for %s.%s has no matching capability value", where, device.Name, capID)
 		}
+	}
+}
+
+// validateVariableValue checks a variable target's {"value": …} against the
+// variable's type.
+func validateVariableValue(v Variable, state map[string]any, where string, add func(string, ...any)) {
+	value, ok := state["value"]
+	if !ok {
+		return // an empty state leaves the variable alone during the event
+	}
+	var fits bool
+	switch v.Type {
+	case "boolean":
+		_, fits = value.(bool)
+	case "number":
+		_, fits = value.(float64)
+	case "string":
+		_, fits = value.(string)
+	default:
+		fits = true
+	}
+	if !fits {
+		add("%s: Logic variable %s needs a %s value", where, v.Name, v.Type)
 	}
 }
 
