@@ -417,11 +417,14 @@ homeyctl energy report year                  # This year
 homeyctl energy report year 2024             # Specific year
 
 # Electricity prices
-homeyctl energy price                        # Show prices
+homeyctl energy price                        # Show the price Homey uses + spot prices
+homeyctl energy price --date 2026-12-24      # Another day
 homeyctl energy price set 0.50               # Set fixed price
 homeyctl energy price type                   # Show price type
 homeyctl energy price type fixed             # Use fixed pricing
 homeyctl energy price type dynamic           # Use dynamic pricing
+homeyctl energy price formula "price * 1.25" # Formula on the spot price ("price" = spot excl. VAT)
+homeyctl energy price formula --clear        # Remove the formula
 
 # Management
 homeyctl energy currency                     # Show currency

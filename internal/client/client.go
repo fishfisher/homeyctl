@@ -388,6 +388,26 @@ func (c *Client) SetElectricityPriceFixed(price float64) error {
 	return err
 }
 
+const electricityPriceUserCostsPath = "/api/manager/energy/price/electricity/dynamic/user-costs"
+
+// GetElectricityPriceUserCosts returns the formula Homey applies to the dynamic
+// spot price, or JSON null when there is none.
+func (c *Client) GetElectricityPriceUserCosts() (json.RawMessage, error) {
+	return c.doRequest("GET", electricityPriceUserCostsPath, nil)
+}
+
+// SetElectricityPriceUserCosts stores the formula in Homey's own format, where
+// [[price]] is the spot price and the whole expression is wrapped in {{ }}.
+func (c *Client) SetElectricityPriceUserCosts(mathExpression string) error {
+	_, err := c.doRequest("PUT", electricityPriceUserCostsPath, map[string]interface{}{"mathExpression": mathExpression})
+	return err
+}
+
+func (c *Client) UnsetElectricityPriceUserCosts() error {
+	_, err := c.doRequest("DELETE", electricityPriceUserCostsPath, nil)
+	return err
+}
+
 // Personal Access Tokens (PAT)
 
 // GetSessionScopes returns the scopes the current session actually holds.

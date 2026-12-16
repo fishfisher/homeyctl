@@ -68,7 +68,7 @@ homeyctl variables batch variables.json --json
 
 ## Other capabilities
 
-Use `moods list` and `moods set <name-or-id>` for moods. Use `presence get <user>` and consult `presence --help` before changes. Use `weather current`, `energy live`, `energy report day`, and `insights --help` for readings. Use `apps list` for installed integrations.
+Use `moods list` and `moods set <name-or-id>` for moods. Use `presence get <user>` and consult `presence --help` before changes. Use `weather current`, `energy live`, `energy report day`, and `insights --help` for readings. Use `apps list` for installed integrations. For electricity prices, `energy price [--date YYYY-MM-DD]` says which price Homey uses (fixed, or spot through a formula) and lists the spot price excluding VAT; set it with `energy price set <kr>` (fixed) or `energy price type dynamic` plus `energy price formula "<mathjs with price>"`. A formula without `price` replaces the whole price instead of adding to it.
 
 Inspect `homeyscript --help` before script operations. Read a script before execution and treat writes inside it like direct device or flow changes. Prefer native cards for ordinary automation; use HomeyScript for an explicitly justified gap. Arbitrary scripts can bypass CLI validation and backup protections, so do not use them as an escape hatch.
 
