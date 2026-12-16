@@ -185,6 +185,27 @@ Behaviour to design for:
   target `{"capabilities": {}}` to leave it alone during that event (useful
   for lights you only want switched off by the default state). Logic variable
   targets are `homey:variable:<id>` with state `{"value": …}`.
+- A `zoneActivity` condition applies the state the moment the zone becomes
+  active. `keepFor` (whole minutes, 0–120) holds it that long after the zone
+  goes inactive, then the default state applies; new activity restarts the
+  hold. This replaces a motion Flow with an "inactive for" timer.
+- For a dimmable light set only `dim`, which also turns it on. With `onoff`
+  in the same state some dimmers (seen on Fibaro FGD-212) return to their
+  previous level instead. `schedules log` shows what was sent, not what the
+  light did; read the device after a test from a different previous level.
+- An event's `endState` overrides the default state, and both also apply when
+  a condition stops matching during the event. To leave lights alone then,
+  use neither: let a longer event with the off state start earlier and the
+  on events overlap it.
+- Events may overlap, also across schedules: the one that started last wins,
+  and when it ends the other takes over. An event whose conditions were never
+  met writes nothing when it ends. An empty event state (`{"capabilities":{}}`)
+  holds the target as it is, so a lower-priority event with a Logic condition
+  can keep a light on past `keepFor`.
+- Device targets must be lights, sockets, climate, fans or window coverings;
+  other classes, such as virtual switches, stay in Flows.
+- A time boundary changes the light at once, also with people in the room. Put
+  night levels where nobody is likely to be using the room.
 - Homey ignores a supplied `id`, so `schedules restore` of a deleted schedule
   gives it a new ID; flow cards that enable or disable it must be repointed.
 - A flow card's `ownerUri` can name an old device while its `id` names the

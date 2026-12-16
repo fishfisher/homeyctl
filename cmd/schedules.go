@@ -16,6 +16,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// The device groups Homey accepts; other classes, such as virtual switches, cannot be targets.
+var scheduleClassGroups = []string{"light", "socket", "climate", "fan", "windowcoverings"}
+
 var scheduleDays = []string{"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
 
 var scheduleTime = regexp.MustCompile(`^(?:[01]\d|2[0-3]):[0-5]\d$`)
@@ -203,6 +206,8 @@ func validateSchedule(s map[string]any, inv *scheduleInventory) []string {
 	target, _ := s["target"].(map[string]any)
 	if target == nil {
 		add("target is required, for example {\"type\": \"device\", \"classGroup\": \"light\"}")
+	} else if group, ok := target["classGroup"].(string); ok && !slices.Contains(scheduleClassGroups, group) {
+		add("target classGroup %q is not supported by Homey (use %s)", group, strings.Join(scheduleClassGroups, ", "))
 	}
 	targets := map[string]bool{}
 	for _, uri := range stringList(s["targetUris"]) {
@@ -691,7 +696,7 @@ Example: a light at 40 % from sunset to 23:00 on weekdays while someone is home:
                "days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
                "conditions": {"presence": [{"property": "present", "value": true,
                               "users": {"type": "all"}, "match": "any"}]},
-               "state": {"homey:device:<id>": {"capabilities": {"onoff": true, "dim": 0.4},
+               "state": {"homey:device:<id>": {"capabilities": {"dim": 0.4},
                          "capabilitiesOptions": {"dim": {"duration": {"number": 300}}}}}}]}`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -1228,7 +1233,11 @@ the raw log.`,
 				if wr["usesDefaultState"] == true {
 					value += " (default)"
 				}
-				writes = append(writes, fmt.Sprintf("%v=%s", wr["capabilityId"], value))
+				// A variable or mood write has no capability.
+				if capability, ok := wr["capabilityId"].(string); ok {
+					value = capability + "=" + value
+				}
+				writes = append(writes, value)
 				schedule = fmt.Sprint(wr["scheduleName"])
 			}
 			if active, ok := e["active"].(map[string]any); ok && schedule == "" {
