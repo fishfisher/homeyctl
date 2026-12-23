@@ -20,11 +20,17 @@ type Client struct {
 }
 
 func New(cfg *config.Config) *Client {
+	baseURL := cfg.BaseURL()
+	var transport http.RoundTripper
+	if cfg.EffectiveMode() == "local" {
+		transport = localTransport(baseURL)
+	}
 	return &Client{
-		baseURL: cfg.BaseURL(),
+		baseURL: baseURL,
 		token:   cfg.EffectiveToken(),
 		httpClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:   30 * time.Second,
+			Transport: transport,
 			// Do not forward credentials or replay writes to a redirected endpoint.
 			CheckRedirect: func(req *http.Request, via []*http.Request) error { return http.ErrUseLastResponse },
 		},
